@@ -16,7 +16,27 @@ import gzip
 
 # Third-party libraries
 import numpy as np
-import torch
+import sys
+import importlib
+
+try:
+    import torch
+except ImportError:
+    torch = None
+
+# Check if torch failed to import OR if it imported an empty namespace folder (__file__ is None)
+if torch is None or getattr(torch, "__file__", None) is None:
+    custom_path = r"C:\pypackages"
+    if custom_path not in sys.path:
+        # insert(0, ...) ensures Python checks C:\pypackages BEFORE standard folders
+        sys.path.insert(0, custom_path)
+    
+    # Remove the broken/empty 'torch' reference from Python's cache if it exists
+    if "torch" in sys.modules:
+        del sys.modules["torch"]
+        
+    import torch
+    
 from torch.utils.data import TensorDataset
 
 def load_data():

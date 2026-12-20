@@ -1,10 +1,49 @@
-import torch
-import torch.nn as nn
-import torch.optim as optim
-from torch.utils.data import DataLoader, TensorDataset
 import os
 import tempfile
 from pathlib import Path
+
+import sys
+import importlib
+
+try:
+    import torch
+except ImportError:
+    torch = None
+
+# Check if torch failed to import OR if it imported an empty namespace folder (__file__ is None)
+if torch is None or getattr(torch, "__file__", None) is None:
+    custom_path = r"C:\pypackages"
+    if custom_path not in sys.path:
+        # insert(0, ...) ensures Python checks C:\pypackages BEFORE standard folders
+        sys.path.insert(0, custom_path)
+    
+    # Remove the broken/empty 'torch' reference from Python's cache if it exists
+    if "torch" in sys.modules:
+        del sys.modules["torch"]
+        
+    import torch
+
+# print(torch.__file__)
+
+import torch.nn as nn
+import torch.optim as optim
+from torch.utils.data import DataLoader, TensorDataset
+
+def pick_device():
+    # if hasattr(torch, "cuda") and torch.cuda.is_available():
+    #     return torch.device("cuda")
+    
+    # if hasattr(torch, "xpu") and torch.xpu.is_available():
+    #     return torch.device("xpu")
+    
+    # try:
+    #     import torch_directml
+    #     if torch_directml.is_available():
+    #         return torch_directml.device()
+    # except ImportError:
+    #     pass
+    
+    return torch.device("cpu")
 
 # library defined by Michael Nielsen and adapted by me
 import mnist_loader
@@ -74,7 +113,7 @@ def evaluate(model, loader, device):
 
 def train_and_evaluate(model, train_data, val_data, test_data, epochs=60, mini_batch_size=10, lr=0.1, w_decay=1e-5):
     # Use GPU if available via defining the device dynamically
-    device = torch.device("xpu" if torch.xpu.is_available() else "cpu")
+    device = pick_device()
     model.to(device)
     print("Model is in ", device)
 
@@ -208,7 +247,7 @@ def test_training(training_data,validation_data,test_data):
         val_data=validation_data, 
         test_data=test_data, 
         epochs=10, 
-        mini_batch_size=200, 
+        mini_batch_size=20, 
         lr=0.1,
         w_decay=1e-6
     )
@@ -246,37 +285,13 @@ def test_loading(training_data,validation_data,test_data):
 ##################################################################################################################
 # Define a main() function for what should run when executed directly
 def main():
-    # ### 1. we first train the convolution model
-
-    # # Loading data
-    # training_data, validation_data, test_data = mnist_loader.load_data_wrapper_convolution()
-
-    # # Initialize the network (note: mini_batch_size is no longer hardcoded into the model)
-    # net = Network()
-
-    # # Run training
-    # train_and_evaluate(
-    #     model=net, 
-    #     train_data=training_data, 
-    #     val_data=validation_data, 
-    #     test_data=test_data, 
-    #     epochs=25, 
-    #     mini_batch_size=200, 
-    #     lr=0.1,
-    #     w_decay=1e-5
-    # )
-
-    # save_weights_model_cpu_safely(net, fil_name="conv")
-
-    # print("Training convolution is over.")
-
-    ### 2. we then train the linear model
+    ### 1. we first train the convolution model
 
     # Loading data
-    training_data, validation_data, test_data = mnist_loader.load_data_wrapper_linear()
+    training_data, validation_data, test_data = mnist_loader.load_data_wrapper_convolution()
 
     # Initialize the network (note: mini_batch_size is no longer hardcoded into the model)
-    net = NetworkSimple()
+    net = Network()
 
     # Run training
     train_and_evaluate(
@@ -284,15 +299,39 @@ def main():
         train_data=training_data, 
         val_data=validation_data, 
         test_data=test_data, 
-        epochs=30, 
-        mini_batch_size=100, 
-        lr=0.5,
-        w_decay=0.5e-5
+        epochs=25, 
+        mini_batch_size=200, 
+        lr=0.1,
+        w_decay=1e-5
     )
 
-    save_weights_model_cpu_safely(net, fil_name="lin")
+    save_weights_model_cpu_safely(net, fil_name="conv")
 
-    print("Training linear is over.")
+    print("Training convolution is over.")
+
+    ### 2. we then train the linear model
+
+    # # Loading data
+    # training_data, validation_data, test_data = mnist_loader.load_data_wrapper_linear()
+
+    # # Initialize the network (note: mini_batch_size is no longer hardcoded into the model)
+    # net = NetworkSimple()
+
+    # # Run training
+    # train_and_evaluate(
+    #     model=net, 
+    #     train_data=training_data, 
+    #     val_data=validation_data, 
+    #     test_data=test_data, 
+    #     epochs=30, 
+    #     mini_batch_size=100, 
+    #     lr=0.5,
+    #     w_decay=0.5e-5
+    # )
+
+    # save_weights_model_cpu_safely(net, fil_name="lin")
+
+    # print("Training linear is over.")
 
 # Guard the entry point
 if __name__ == "__main__":
