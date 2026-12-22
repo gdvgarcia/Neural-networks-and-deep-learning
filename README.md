@@ -9,7 +9,10 @@ Multiple projects using neural networks and machine learning techniques.
 
     c. A code to create random handwritten numbers with extra lines on it to make it harder to recognize. This is a little similar to CAPTCHA images.
 
-2. Census Income:
+   ![Example of my CAPTCHA-like images](1_handwritte_numbers/Generated_images/grid.png)
+
+
+3. Census Income:
 
     a. Neural networks for predicting people's income.
 
