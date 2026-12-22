@@ -11,6 +11,6 @@ Multiple projects using neural networks and machine learning techniques.
 
 2. Census Income:
 
-    a. Neural networks to predict the income of people. 
+    a. Neural networks for predicting people's income.
 
    
